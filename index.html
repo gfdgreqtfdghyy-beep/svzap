@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Связь</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+
+<!-- Firebase -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc, getDocs, collection, addDoc, query, where,
+  orderBy, onSnapshot, updateDoc, arrayUnion, arrayRemove, serverTimestamp, limit, deleteDoc }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// ════════════════════════════════════════════
+//  🔧 ВСТАВЬТЕ СЮДА ДАННЫЕ ИЗ FIREBASE CONSOLE
+//  console.firebase.google.com → Project Settings → Your apps → SDK config
+//  ⚠️ Storage НЕ нужен — фото хранятся в Firestore (бесплатно)
+// ════════════════════════════════════════════
+const firebaseConfig = {
+  apiKey: "AIzaSyDHATpErLoujhqPIdaQZmDTwfhAkH_Coos",
+  authDomain: "svyaz-a4a4e.firebaseapp.com",
+  projectId: "svyaz-a4a4e",
+  messagingSenderId: "532691345611",
+  appId: "1:532691345611:web:237bb06e330e1433737b4e"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+window._fb = { auth, db,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged,
+  doc, setDoc, getDoc, getDocs, collection, addDoc, query, where, orderBy, onSnapshot,
+  updateDoc, arrayUnion, arrayRemove, serverTimestamp, limit, deleteDoc
+};
+window.dispatchEvent(new Event('fb-ready'));
+</script>
+
+<style>
+/* ════════════════════════════════════════════════
+   ТЕМЫ
+════════════════════════════════════════════════ */
+:root {
+  --font:'Nunito',sans-serif;
+  --mono:'JetBrains Mono',monospace;
+  --r:10px;--r2:16px;--r3:22px;
+  --trans:background .2s,color .2s,border-color .2s;
+}
+
+/* ── ТЁМНАЯ (по умолчанию) ── */
+[data-theme="dark"] {
+  --bg:#111318;--bg2:#1a1d24;--bg3:#21252e;--bg4:#282d38;--bg5:#303643;
+  --border:#2a2f3d;--border2:#343b4d;
+  --text:#e8eaf0;--text2:#8b91a8;--text3:#4e5468;
+  --ac:#4f9cf9;--ac2:#3a7fd4;--ac-bg:#1a2a42;--ac-text:#4f9cf9;
+  --green:#3ecf8e;--red:#f46a6a;--orange:#f5a623;
+  --msg-own:#1e3a5f;--msg-own-text:#c8dff7;
+  --card-shadow:0 2px 12px rgba(0,0,0,.35);
+}
+
+/* ── СВЕТЛАЯ ── */
+[data-theme="light"] {
+  --bg:#f0f2f5;--bg2:#ffffff;--bg3:#f7f8fa;--bg4:#eef0f4;--bg5:#e4e6eb;
+  --border:#dde1e9;--border2:#c8cdd8;
+  --text:#1c1e24;--text2:#65676b;--text3:#b0b3bb;
+  --ac:#1877f2;--ac2:#1560c8;--ac-bg:#e7f0fe;--ac-text:#1877f2;
+  --green:#27ae60;--red:#e74c3c;--orange:#e67e22;
+  --msg-own:#1877f2;--msg-own-text:#ffffff;
+  --card-shadow:0 1px 4px rgba(0,0,0,.1);
+}
+
+/* ── AMOLED ── */
+[data-theme="amoled"] {
+  --bg:#000000;--bg2:#0a0a0a;--bg3:#111111;--bg4:#161616;--bg5:#1c1c1c;
+  --border:#1f1f1f;--border2:#2a2a2a;
+  --text:#f0f0f0;--text2:#888;--text3:#444;
+  --ac:#00d4aa;--ac2:#00a882;--ac-bg:#001a15;--ac-text:#00d4aa;
+  --green:#00d4aa;--red:#ff4757;--orange:#ffa502;
+  --msg-own:#002a22;--msg-own-text:#00d4aa;
+  --card-shadow:0 2px 16px rgba(0,0,0,.8);
+}
+
+/* ── ФИОЛЕТОВАЯ ── */
+[data-theme="purple"] {
+  --bg:#0d0b14;--bg2:#13101e;--bg3:#1a1628;--bg4:#211c32;--bg5:#28223c;
+  --border:#2d2646;--border2:#3a3158;
+  --text:#e8e4f5;--text2:#8a80b0;--text3:#4a4270;
+  --ac:#a855f7;--ac2:#9333e8;--ac-bg:#1e1230;--ac-text:#a855f7;
+  --green:#4ade80;--red:#f87171;--orange:#fb923c;
+  --msg-own:#2e1a52;--msg-own-text:#d8b4fe;
+  --card-shadow:0 2px 16px rgba(100,50,200,.2);
+}
+
+/* ── ЗЕЛЁНАЯ (матрица) ── */
+[data-theme="matrix"] {
+  --bg:#020c06;--bg2:#041208;--bg3:#061a0b;--bg4:#09240f;--bg5:#0c2e13;
+  --border:#103818;--border2:#164d21;
+  --text:#a8ffb8;--text2:#4d9960;--text3:#1e5530;
+  --ac:#00ff41;--ac2:#00cc33;--ac-bg:#001a08;--ac-text:#00ff41;
+  --green:#00ff41;--red:#ff4136;--orange:#ffaa00;
+  --msg-own:#00331a;--msg-own-text:#00ff41;
+  --card-shadow:0 2px 16px rgba(0,255,65,.08);
+}
+
+/* ── ЗАКАТ ── */
+[data-theme="sunset"] {
+  --bg:#0f0a0e;--bg2:#180d18;--bg3:#200f20;--bg4:#2a1228;--bg5:#341530;
+  --border:#3a1a38;--border2:#4d2248;
+  --text:#f5e0f0;--text2:#a06890;--text3:#5a3850;
+  --ac:#ff6eb4;--ac2:#e8459a;--ac-bg:#200d20;--ac-text:#ff6eb4;
+  --green:#67e8c0;--red:#ff6060;--orange:#ffaa55;
+  --msg-own:#3a1040;--msg-own-text:#ffb8e0;
+  --card-shadow:0 2px 16px rgba(255,100,180,.15);
+}
+
+/* ════ RESET & BASE ════ */
+*{box-sizing:border-box;margin:0;padding:0;transition:var(--trans)}
+html,body{background:var(--bg);color:var(--text);font-family:var(--font);height:100%;overflow:hidden;font-size:14px;line-height:1.45}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+button,input,textarea{font-family:var(--font)}
+a{color:var(--ac);text-decoration:none}
+
+/* ════ LOADING ════ */
+#loading{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:16px}
+.loader-logo{font-size:48px;font-weight:800;color:var(--ac);font-family:var(--font);letter-spacing:-2px}
+.loader-ring{width:36px;height:36px;border:3px solid var(--border2);border-top-color:var(--ac);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader-sub{font-size:13px;color:var(--text3)}
+
+/* ════ AUTH ════ */
+#auth-screen{position:fixed;inset:0;display:none;background:var(--bg);align-items:center;justify-content:center;z-index:50;overflow-y:auto;padding:20px}
+.auth-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r3);padding:36px;width:100%;max-width:440px;box-shadow:var(--card-shadow)}
+.brand{text-align:center;margin-bottom:30px}
+.brand-mark{width:56px;height:56px;background:var(--ac);border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:26px;font-weight:800;color:#fff}
+.brand-name{font-size:26px;font-weight:800;letter-spacing:-1px}
+.brand-sub{font-size:13px;color:var(--text2);margin-top:4px}
+.atabs{display:flex;background:var(--bg3);border-radius:var(--r2);padding:4px;margin-bottom:24px;gap:4px}
+.atab{flex:1;padding:9px;border-radius:var(--r);text-align:center;font-size:14px;font-weight:700;cursor:pointer;color:var(--text2);border:none;background:transparent;transition:all .15s}
+.atab.on{background:var(--bg2);color:var(--text);box-shadow:0 1px 6px rgba(0,0,0,.2)}
+.apane{display:none}
+.apane.on{display:block}
+.sdots{display:flex;gap:5px;margin-bottom:20px}
+.sd{flex:1;height:3px;border-radius:2px;background:var(--border);transition:background .2s}
+.sd.done{background:var(--green)}
+.sd.cur{background:var(--ac)}
+.step-ttl{font-size:20px;font-weight:800;margin-bottom:3px;letter-spacing:-.4px}
+.step-sub{font-size:13px;color:var(--text2);margin-bottom:20px}
+.fr{margin-bottom:13px}
+.fr2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:13px}
+label.lbl{display:block;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px}
+.inp{width:100%;background:var(--bg3);border:1.5px solid var(--border);border-radius:var(--r);padding:11px 13px;color:var(--text);font-size:14px;font-family:var(--font);outline:none;transition:border-color .15s}
+.inp:focus{border-color:var(--ac);background:var(--bg2)}
+.inp::placeholder{color:var(--text3)}
+textarea.inp{resize:none;line-height:1.5}
+.err{font-size:12px;color:var(--red);margin-top:5px;display:none}
+.err.on{display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px;border-radius:var(--r);font-size:14px;font-weight:700;cursor:pointer;border:none;transition:all .15s;white-space:nowrap;font-family:var(--font)}
+.btn-p{background:var(--ac);color:#fff}
+.btn-p:hover{background:var(--ac2);transform:translateY(-1px)}
+.btn-s{background:var(--bg4);color:var(--text);border:1.5px solid var(--border2)}
+.btn-s:hover{background:var(--bg5)}
+.btn-d{background:rgba(244,106,106,.12);color:var(--red);border:1.5px solid rgba(244,106,106,.25)}
+.btn-d:hover{background:rgba(244,106,106,.2)}
+.btn-full{width:100%}
+.snav{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+.aswitch{text-align:center;font-size:13px;color:var(--text2);margin-top:14px}
+.aswitch a{color:var(--ac);cursor:pointer;font-weight:700}
+
+/* avatar upload in reg */
+.av-reg{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.av-circ{width:76px;height:76px;border-radius:50%;background:var(--bg4);border:2px dashed var(--border2);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;cursor:pointer;position:relative}
+.av-circ img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.av-circ-ov{position:absolute;inset:0;background:rgba(0,0,0,.45);border-radius:50%;display:none;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;text-align:center}
+.av-circ:hover .av-circ-ov{display:flex}
+.av-reg-btns{display:flex;flex-direction:column;gap:7px;flex:1}
+.av-upload-btn{display:flex;align-items:center;gap:7px;padding:9px 12px;background:var(--bg4);border:1.5px solid var(--border);border-radius:var(--r);color:var(--text2);font-size:13px;cursor:pointer;transition:all .12s;font-family:var(--font);text-align:left}
+.av-upload-btn:hover{border-color:var(--ac);color:var(--ac-text)}
+.av-note{font-size:11px;color:var(--text3);margin-top:3px}
+input[type=file]{display:none}
+
+/* interests */
+.int-wrap{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+.int-tag{padding:6px 13px;background:var(--bg4);border:1.5px solid var(--border);border-radius:20px;font-size:13px;cursor:pointer;color:var(--text2);transition:all .12s;user-select:none;font-weight:600}
+.int-tag:hover{border-color:var(--ac)}
+.int-tag.on{background:var(--ac-bg);border-color:var(--ac);color:var(--ac-text)}
+
+/* ════ APP LAYOUT ════ */
+#app-screen{display:none;background:var(--bg)}
+.app-wrap{display:flex;height:100vh;overflow:hidden}
+.lcol{width:256px;flex-shrink:0;display:flex;flex-direction:column;background:var(--bg2);border-right:1px solid var(--border)}
+.mcol{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.rcol{width:272px;flex-shrink:0;background:var(--bg2);border-left:1px solid var(--border);overflow-y:auto;padding:16px}
+
+/* left col */
+.nav-user{padding:14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;cursor:pointer}
+.nav-user:hover{background:var(--bg3)}
+.nav-u-av{width:40px;height:40px;border-radius:50%;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;background:var(--ac-bg);color:var(--ac-text)}
+.nav-u-av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.nav-u-info{flex:1;min-width:0}
+.nav-u-name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-u-handle{font-size:12px;color:var(--text3);margin-top:1px}
+.nav-links{padding:8px;overflow-y:auto;flex:1}
+.nlink{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r2);cursor:pointer;color:var(--text);font-size:14px;font-weight:600;transition:all .12s;position:relative;user-select:none;margin-bottom:2px}
+.nlink:hover{background:var(--bg3)}
+.nlink.on{background:var(--ac-bg);color:var(--ac-text)}
+.nlink svg{width:20px;height:20px;flex-shrink:0;opacity:.7}
+.nlink.on svg{opacity:1}
+.nbadge{margin-left:auto;border-radius:10px;padding:2px 7px;font-size:11px;font-weight:800;min-width:20px;text-align:center}
+.nbadge-red{background:var(--red);color:#fff}
+.nbadge-green{background:var(--green);color:#000}
+.nbadge-blue{background:var(--ac);color:#fff}
+.nsec{padding:10px 12px 3px;font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.8px}
+
+/* views */
+.view{flex:1;overflow:hidden;display:none;flex-direction:column}
+.view.on{display:flex}
+.vscroll{flex:1;overflow-y:auto;padding:16px}
+.vhead{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;background:var(--bg2)}
+.vhead-title{font-size:17px;font-weight:800;letter-spacing:-.4px}
+.vhead-acts{display:flex;gap:8px}
+
+/* ════ FEED ════ */
+.composer{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);margin-bottom:12px;overflow:hidden;box-shadow:var(--card-shadow)}
+.comp-top{display:flex;gap:10px;padding:14px}
+.c-av{width:38px;height:38px;border-radius:50%;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;background:var(--ac-bg);color:var(--ac-text)}
+.c-av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.c-textarea{flex:1;background:var(--bg3);border:1.5px solid var(--border);border-radius:var(--r2);padding:10px 14px;color:var(--text);font-size:14px;font-family:var(--font);resize:none;outline:none;line-height:1.5;min-height:44px;transition:border-color .15s}
+.c-textarea:focus{border-color:var(--ac);background:var(--bg2)}
+.c-textarea::placeholder{color:var(--text3)}
+.comp-img-prev{width:100%;max-height:300px;object-fit:cover;display:none}
+.comp-btns{display:flex;align-items:center;gap:4px;padding:8px 14px;border-top:1px solid var(--border)}
+.c-btn{display:flex;align-items:center;gap:5px;padding:7px 11px;border-radius:var(--r);background:transparent;border:none;color:var(--text2);font-size:13px;font-weight:600;cursor:pointer;transition:all .12s}
+.c-btn:hover{background:var(--bg4);color:var(--text)}
+.c-btn svg{width:17px;height:17px}
+.c-post-btn{margin-left:auto;background:var(--ac);color:#fff;border:none;padding:8px 20px;border-radius:var(--r);font-size:14px;font-weight:700;cursor:pointer;transition:all .15s}
+.c-post-btn:hover{background:var(--ac2);transform:translateY(-1px)}
+
+.post{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);margin-bottom:12px;overflow:hidden;box-shadow:var(--card-shadow);animation:fadeUp .2s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.post-hd{display:flex;align-items:center;gap:10px;padding:14px 14px 8px}
+.p-av{width:38px;height:38px;border-radius:50%;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;background:var(--ac-bg);color:var(--ac-text);cursor:pointer;flex-shrink:0}
+.p-av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.p-meta{flex:1}
+.p-author{font-size:14px;font-weight:700;cursor:pointer}
+.p-author:hover{color:var(--ac)}
+.p-time{font-size:12px;color:var(--text3);margin-top:1px}
+.p-menu{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text3);font-size:18px;line-height:1}
+.p-menu:hover{background:var(--bg4)}
+.p-body{padding:0 14px 10px;font-size:14px;line-height:1.65;color:var(--text);word-break:break-word}
+.p-body .htag{color:var(--ac);cursor:pointer;font-weight:600}
+.p-img{width:100%;display:block;cursor:pointer;max-height:500px;object-fit:cover}
+.p-acts{display:flex;align-items:center;padding:6px 8px;border-top:1px solid var(--border)}
+.pact{display:flex;align-items:center;gap:5px;padding:7px 10px;border-radius:var(--r);cursor:pointer;color:var(--text2);font-size:13px;font-weight:600;border:none;background:transparent;transition:all .12s}
+.pact:hover{background:var(--bg3);color:var(--text)}
+.pact.liked{color:var(--red)}
+.pact.liked svg{fill:var(--red)}
+.pact svg{width:16px;height:16px}
+.pact-sp{flex:1}
+
+/* ════ COMMENTS ════ */
+.comments-section{border-top:1px solid var(--border);padding:10px 14px}
+.comment{display:flex;gap:8px;margin-bottom:10px}
+.comment-av{width:28px;height:28px;border-radius:50%;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;background:var(--ac-bg);color:var(--ac-text)}
+.comment-av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.comment-bubble{background:var(--bg3);border-radius:0 var(--r2) var(--r2) var(--r2);padding:8px 12px;font-size:13px;line-height:1.5;flex:1}
+.comment-author{font-weight:700;font-size:12px;color:var(--ac-text);margin-bottom:2px}
+.comment-body{color:var(--text)}
+.comment-time{font-size:10px;color:var(--text3);margin-top:3px}
+.comment-inp-row{display:flex;gap:8px;align-items:center;margin-top:6px}
+.comment-inp{flex:1;background:var(--bg3);border:1.5px solid var(--border);border-radius:20px;padding:8px 13px;color:var(--text);font-size:13px;outline:none;transition:border-color .15s}
+.comment-inp:focus{border-color:var(--ac)}
+.comment-inp::placeholder{color:var(--text3)}
+.comment-send{width:32px;height:32px;border-radius:50%;background:var(--ac);border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.comment-send svg{width:14px;height:14px}
+
+/* ════ FRIENDS ════ */
+.fsec-title{font-size:16px;font-weight:800;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.fcard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:14px;display:flex;align-items:center;gap:12px;margin-bottom:10px;box-shadow:var(--card-shadow);animation:fadeUp .18s ease both}
+.fcard:hover{border-color:var(--border2)}
+.f-av{width:46px;height:46px;border-radius:50%;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;background:var(--ac-bg);color:var(--ac-text);cursor:pointer}
+.f-av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.f-info{flex:1;min-width:0}
+.f-name{font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-name:hover{color:var(--ac)}
+.f-sub{font-size:12px;color:var(--text2);margin-top:2px}
+.f-acts{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap}
+.fa{padding:6px 13px;border-radius:var(--r);font-size:13px;font-weight:700;cursor:pointer;border:none;font-family:var(--font);transition:all .12s}
+.fa-accept{background:var(--ac);color:#fff}
+.fa-accept:hover{background:var(--ac2)}
+.fa-decline{background:rgba(244,106,106,.12);color:var(--red);border:1.5px solid rgba(244,106,106,.25)}
+.fa-decline:hover{background:rgba(244,106,106,.2)}
+.fa-remove{background:var(--bg4);color:var(--text2);border:1.5px solid var(--border)}
+.fa-remove:hover{background:var(--bg5)}
+.fa-add{background:var(--ac-bg);color:var(--ac-text)}
+.fa-add:hover{opacity:.85}
+.fa-msg{background:var(--bg4);color:var(--text);border:1.5px solid var(--border)}
+.fa-msg:hover{background:var(--bg5)}
+.empty-state{padding:40px 20px;text-align:center}
+.empty-ico{font-size:52px;margin-bottom:12px;opacity:.3}
+.empty-txt{font-size:15px;color:var(--text2);font-weight:700}
+.empty-sub{font-size:13px;color:var(--text3);margin-top:6px}
+
+/* ════ SEARCH ════ */
+.search-wrap{padding:12px 16px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--bg2)}
+.search-box{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1.5px solid var(--border);border-radius:var(--r2);padding:10px 14px;transition:border-color .15s}
+.search-box:focus-within{border-color:var(--ac)}
+.search-box svg{width:16px;height:16px;color:var(--text3);flex-shrink:0}
+.search-box input{flex:1;background:transparent;border:none;outline:none;font-size:14px;color:var(--text);font-family:var(--font)}
+.search-box input::placeholder{color:var(--text3)}
+
+/* ════ MESSAGES ════ */
+.msgs-layout{flex:1;display:flex;overflow:hidden}
+.msgs-left{width:272px;flex-shrink:0;border-right:1px solid var(--border);display:flex;flex-direction:column;background:var(--bg2)}
+.mlist{overflow-y:auto;flex:1}
+.mitem{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;transition:background .12s;border-radius:var(--r);margin:2px 6px}
+.mitem:hover{background:var(--bg3)}
+.mitem.on{background:var(--ac-bg)}
+.m-av{width:44px;height:44px;border-radius:50%;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;background:var(--ac-bg);color:var(--ac-text)}
+.m-av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.m-meta{flex:1;min-width:0}
+.m-name{font-size:14px;font-weight:700}
+.m-prev{font-size:12px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.m-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.m-time{font-size:10px;color:var(--text3)}
+.m-unread{background:var(--ac);color:#fff;font-size:10px;font-weight:800;border-radius:10px;padding:2px 6px;min-width:18px;text-align:center}
+.chat-area{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.chat-hd{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;background:var(--bg2);flex-shrink:0}
+.chat-hd-av{width:36px;height:36px;border-radius:50%;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;background:var(--ac-bg);color:var(--ac-text)}
+.chat-hd-av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.chat-hd-info{flex:1}
+.chat-hd-name{font-size:15px;font-weight:700}
+.chat-hd-status{font-size:12px;color:var(--green);margin-top:1px}
+.chat-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
+.bwrap{display:flex;align-items:flex-end;gap:6px}
+.bwrap.own{flex-direction:row-reverse}
+.bav{width:24px;height:24px;border-radius:50%;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;background:var(--ac-bg);color:var(--ac-text)}
+.bav img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.bubble{padding:9px 13px;border-radius:16px 16px 16px 3px;font-size:14px;line-height:1.5;max-width:72%;word-break:break-word;background:var(--bg2);border:1px solid var(--border)}
+.own .bubble{background:var(--msg-own);color:var(--msg-own-text);border-color:transparent;border-radius:16px 16px 3px 16px}
+.btime{font-size:10px;color:var(--text3);flex-shrink:0;padding-bottom:3px}
+.chat-inp-row{padding:10px 14px;border-top:1px solid var(--border);background:var(--bg2);display:flex;gap:8px;align-items:flex-end;flex-shrink:0}
+.chat-inp{flex:1;background:var(--bg3);border:1.5px solid var(--border);border-radius:20px;padding:10px 14px;font-size:14px;font-family:var(--font);color:var(--text);outline:none;resize:none;line-height:1.5;min-height:40px;max-height:100px;transition:border-color .15s}
+.chat-inp:focus{border-color:var(--ac);background:var(--bg2)}
+.chat-inp::placeholder{color:var(--text3)}
+.chat-send{width:40px;height:40px;border-radius:50%;background:var(--ac);border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.chat-send:hover{background:var(--ac2);transform:scale(1.05)}
+.chat-send svg{width:17px;height:17px}
+.no-chat{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text3);gap:10px;background:var(--bg)}
+.no-chat svg{width:52px;height:52px;opacity:.2}
+
+/* ════ PROFILE ════ */
+.pf-cover{height:160px;position:relative;overflow:hidden;flex-shrink:0;cursor:pointer}
+.pf-cover-bg{position:absolute;inset:0;background:linear-gradient(135deg,var(--ac2),var(--ac));transition:filter .2s}
+.pf-cover:hover .pf-cover-bg{filter:brightness(1.1)}
+.pf-cover img.cover-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pf-cover-btn{position:absolute;bottom:8px;right:10px;background:rgba(0,0,0,.55);color:#fff;border:none;border-radius:var(--r);padding:6px 12px;font-size:12px;cursor:pointer;font-family:var(--font);font-weight:600;backdrop-filter:blur(6px)}
+.pf-av-wrap{position:absolute;bottom:-30px;left:18px;width:76px;height:76px;border-radius:50%;border:3px solid var(--bg2);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;background:var(--ac-bg);color:var(--ac-text);cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.3)}
+.pf-av-wrap img{width:100%;height:100%;object-fit:cover}
+.pf-info{padding:38px 18px 16px;background:var(--bg2);border-bottom:1px solid var(--border)}
+.pf-name{font-size:20px;font-weight:800;letter-spacing:-.4px}
+.pf-handle{font-size:13px;color:var(--text2);margin-top:2px;font-family:var(--mono)}
+.pf-bio{font-size:14px;line-height:1.6;margin:10px 0 8px;color:var(--text);word-break:break-word}
+.pf-loc{font-size:13px;color:var(--text2);margin-bottom:10px}
+.pf-stats{display:flex;gap:24px;margin-bottom:14px}
+.pst{cursor:pointer}
+.pst-n{font-size:18px;font-weight:800}
+.pst-l{font-size:11px;color:var(--text2);margin-top:1px}
+.pf-btns{display:flex;gap:8px;flex-wrap:wrap}
+.pf-tags{display:flex;flex-wrap:wrap;gap:6px;padding:10px 18px;background:var(--bg2);border-bottom:1px solid var(--border)}
+.pf-tag{background:var(--ac-bg);color:var(--ac-text);border-radius:20px;padding:4px 12px;font-size:12px;font-weight:700}
+.pf-tabs{display:flex;background:var(--bg2);border-bottom:1px solid var(--border)}
+.ptab{flex:1;padding:12px 8px;text-align:center;font-size:13px;font-weight:700;cursor:pointer;color:var(--text2);border-bottom:2.5px solid transparent;transition:all .14s}
+.ptab.on{color:var(--ac-text);border-bottom-color:var(--ac)}
+.pf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+.pgc{aspect-ratio:1;background:var(--bg4);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;font-size:28px}
+.pgc img{width:100%;height:100%;object-fit:cover}
+.pf-empty{padding:32px;text-align:center;color:var(--text2);font-size:14px}
+
+/* ════ SETTINGS ════ */
+.settings-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);margin-bottom:14px;overflow:hidden;box-shadow:var(--card-shadow)}
+.settings-card-title{padding:13px 16px;font-size:14px;font-weight:800;border-bottom:1px solid var(--border);letter-spacing:-.2px;display:flex;align-items:center;gap:8px}
+.settings-card-title svg{width:16px;height:16px;color:var(--ac)}
+.settings-body{padding:4px 0}
+.srow{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border)}
+.srow:last-child{border-bottom:none}
+.srow-info{flex:1}
+.srow-lbl{font-size:14px;font-weight:700}
+.srow-sub{font-size:12px;color:var(--text2);margin-top:2px}
+.srow-val{font-size:13px;color:var(--text3);margin-right:10px;font-family:var(--mono)}
+.lock-note{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--orange);margin-top:4px;font-weight:600}
+.lock-note svg{width:11px;height:11px}
+
+/* THEME SWITCHER */
+.theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px 16px}
+.theme-btn{border-radius:var(--r);padding:10px 8px;border:2px solid transparent;cursor:pointer;transition:all .15s;text-align:center;font-size:12px;font-weight:700;font-family:var(--font)}
+.theme-btn.on{border-color:var(--ac)}
+.theme-dark{background:#111318;color:#e8eaf0}
+.theme-light{background:#f0f2f5;color:#1c1e24}
+.theme-amoled{background:#000;color:#f0f0f0}
+.theme-purple{background:#13101e;color:#e8e4f5}
+.theme-matrix{background:#041208;color:#a8ffb8}
+.theme-sunset{background:#180d18;color:#f5e0f0}
+
+/* ════ NOTIFICATIONS ════ */
+.notif-i{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .12s}
+.notif-i:hover,.notif-i.unread{background:var(--ac-bg)}
+.notif-ic{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;background:var(--bg3)}
+.notif-body{flex:1}
+.notif-txt{font-size:13px;line-height:1.5}
+.notif-txt strong{font-weight:700}
+.notif-tm{font-size:11px;color:var(--text3);margin-top:2px}
+.notif-dot{width:8px;height:8px;border-radius:50%;background:var(--ac);flex-shrink:0;margin-top:5px}
+
+/* ════ RIGHT PANEL ════ */
+.rp-sec{margin-bottom:20px}
+.rp-ttl{font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px}
+.online-i{display:flex;align-items:center;gap:8px;padding:6px 0;cursor:pointer}
+.online-i:hover .online-name{color:var(--ac)}
+.online-av{width:34px;height:34px;border-radius:50%;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;background:var(--ac-bg);color:var(--ac-text);flex-shrink:0}
+.online-av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.online-name{font-size:13px;font-weight:700;flex:1}
+.online-sub{font-size:11px;color:var(--text2)}
+.odot{width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0}
+.sug-i{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.sug-av{width:34px;height:34px;border-radius:50%;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;background:var(--ac-bg);color:var(--ac-text)}
+.sug-av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.sug-info{flex:1;min-width:0}
+.sug-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sug-sub{font-size:11px;color:var(--text2)}
+.sug-add{font-size:11px;font-weight:800;color:var(--ac-text);cursor:pointer;background:var(--ac-bg);border:none;border-radius:6px;padding:4px 10px;font-family:var(--font);transition:all .12s}
+.sug-add:hover{opacity:.8}
+
+/* ════ MODALS ════ */
+.modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;align-items:center;justify-content:center;padding:16px}
+.modal-ov.on{display:flex}
+.modal-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r3);padding:24px;width:100%;max-width:440px;position:relative;max-height:90vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,.5)}
+.modal-title{font-size:18px;font-weight:800;margin-bottom:16px;letter-spacing:-.3px}
+.modal-close{position:absolute;top:14px;right:14px;width:28px;height:28px;border-radius:50%;background:var(--bg4);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text2);font-size:16px}
+.modal-close:hover{background:var(--bg5);color:var(--text)}
+.warn-box{background:rgba(245,166,35,.1);border:1.5px solid rgba(245,166,35,.3);border-radius:var(--r);padding:12px;margin-bottom:16px;font-size:13px;color:var(--orange);line-height:1.5}
+
+/* ════ ONLINE INDICATOR ════ */
+.online-badge{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--green);margin-left:4px;vertical-align:middle}
+
+/* ════ MISC ════ */
+.hidden{display:none!important}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:800}
+.pill-g{background:rgba(62,207,142,.15);color:var(--green)}
+.pill-b{background:var(--ac-bg);color:var(--ac-text)}
+</style>
+</head>
+<body data-theme="dark">
+
+<!-- LOADING -->
+<div id="loading">
+  <div class="loader-logo">С</div>
+  <div class="loader-ring"></div>
+  <div class="loader-sub">Подключение к серверу…</div>
+</div>
+
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="brand">
+      <div class="brand-mark">С</div>
+      <div class="brand-name">Связь</div>
+      <div class="brand-sub">Общайтесь. Делитесь. Находите друзей.</div>
+    </div>
+    <div class="atabs">
+      <button class="atab on" id="tab-login" onclick="authTab('login')">Войти</button>
+      <button class="atab" id="tab-reg" onclick="authTab('reg')">Регистрация</button>
+    </div>
+
+    <!-- LOGIN -->
+    <div class="apane on" id="pane-login">
+      <div class="fr"><label class="lbl">Email</label><input class="inp" id="l-em" type="email" placeholder="example@mail.ru" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+      <div class="fr"><label class="lbl">Пароль</label><input class="inp" id="l-pw" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/>
+        <div class="err" id="l-err">Неверный email или пароль</div></div>
+      <button class="btn btn-p btn-full" onclick="doLogin()" id="login-btn">Войти</button>
+      <div class="aswitch">Нет аккаунта? <a onclick="authTab('reg')">Зарегистрироваться</a></div>
+    </div>
+
+    <!-- REG 1 -->
+    <div class="apane" id="pane-r1">
+      <div class="sdots"><div class="sd cur"></div><div class="sd"></div><div class="sd"></div></div>
+      <div class="step-ttl">Создать аккаунт</div>
+      <div class="step-sub">Шаг 1 из 3 — Основное</div>
+      <div class="fr2">
+        <div><label class="lbl">Имя</label><input class="inp" id="r-fn" placeholder="Иван"/></div>
+        <div><label class="lbl">Фамилия</label><input class="inp" id="r-ln" placeholder="Иванов"/></div>
+      </div>
+      <div class="fr"><label class="lbl">Email</label><input class="inp" id="r-em" type="email" placeholder="ivan@mail.ru"/>
+        <div class="err" id="r-em-err">Введите корректный email</div></div>
+      <div class="fr"><label class="lbl">Дата рождения</label><input class="inp" id="r-dob" type="date"/></div>
+      <div class="fr2">
+        <div><label class="lbl">Пароль</label><input class="inp" id="r-pw" type="password" placeholder="Мин. 8 символов"/></div>
+        <div><label class="lbl">Повтор</label><input class="inp" id="r-pw2" type="password" placeholder="Повторите" onkeydown="if(event.key==='Enter')r1Next()"/></div>
+      </div>
+      <div class="err" id="r-pw-err">Пароли не совпадают или слишком короткие (мин. 8)</div>
+      <div class="snav">
+        <div class="aswitch" style="margin:0">Есть аккаунт? <a onclick="authTab('login')">Войти</a></div>
+        <button class="btn btn-p" onclick="r1Next()">Далее →</button>
+      </div>
+    </div>
+
+    <!-- REG 2 -->
+    <div class="apane" id="pane-r2">
+      <div class="sdots"><div class="sd done"></div><div class="sd cur"></div><div class="sd"></div></div>
+      <div class="step-ttl">Фото профиля</div>
+      <div class="step-sub">Шаг 2 из 3 — Загрузите фото с устройства</div>
+      <div class="av-reg">
+        <div class="av-circ" id="av-prev-reg" onclick="document.getElementById('av-inp-reg').click()">
+          <span id="av-initials-reg" style="font-size:24px;font-weight:800;color:var(--ac-text)">?</span>
+          <div class="av-circ-ov">Изменить</div>
+        </div>
+        <div class="av-reg-btns">
+          <button class="av-upload-btn" onclick="document.getElementById('av-inp-reg').click()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Загрузить с устройства
+          </button>
+          <input type="file" id="av-inp-reg" accept="image/*" onchange="handleAvReg(event)"/>
+          <div class="av-note">JPG, PNG, GIF — квадратное фото</div>
+        </div>
+      </div>
+      <div class="fr"><label class="lbl">О себе <span style="font-weight:500;text-transform:none;color:var(--text3)">(необязательно)</span></label>
+        <textarea class="inp" id="r-bio" rows="3" placeholder="Расскажите немного о себе…"></textarea></div>
+      <div class="fr"><label class="lbl">Город <span style="font-weight:500;text-transform:none;color:var(--text3)">(необязательно)</span></label>
+        <input class="inp" id="r-city" placeholder="Москва"/></div>
+      <div class="snav">
+        <button class="btn btn-s" onclick="showRS(1)">← Назад</button>
+        <button class="btn btn-p" onclick="showRS(3)">Далее →</button>
+      </div>
+    </div>
+
+    <!-- REG 3 -->
+    <div class="apane" id="pane-r3">
+      <div class="sdots"><div class="sd done"></div><div class="sd done"></div><div class="sd cur"></div></div>
+      <div class="step-ttl">Интересы</div>
+      <div class="step-sub">Шаг 3 из 3 — Выберите минимум 3</div>
+      <div class="int-wrap" id="int-wrap">
+        <div class="int-tag" onclick="this.classList.toggle('on')">🎨 Дизайн</div>
+        <div class="int-tag" onclick="this.classList.toggle('on')">💻 IT</div>
+        <div class="int-tag" onclick="this.classList.toggle('on')">📷 Фото</div>
+        <div class="int-tag" onclick="this.classList.toggle('on')">🌍 Путешествия</div>
+        <div class="int-tag" onclick="this.classList.toggle('on')">🎵 Музыка</div>
+        <div class="int-tag" onclick="this.classList.toggle('on')">🍳 Кулинария</div>
+        <div class="int-tag" onclick="this.classList.toggle('on')">📚 Книги</div>
+        <div class="int-tag" onclick="this.classList.toggle('on')">🎮 Игры</div>
+        <div class="int-tag" onclick="this.classList.toggle('on')">🌿 Природа</div>
+        <div class="int-tag" onclick="this.classList.toggle('on')">🏋 Спорт</div>
+        <div class="int-tag" onclick="this.classList.toggle('on')">🎬 Кино</div>
+        <div class="int-tag" onclick="this.classList.toggle('on')">🏠 Архитектура</div>
+        <div class="int-tag" onclick="this.classList.toggle('on')">🚗 Авто</div>
+        <div class="int-tag" onclick="this.classList.toggle('on')">🧪 Наука</div>
+        <div class="int-tag" onclick="this.classList.toggle('on')">💼 Бизнес</div>
+      </div>
+      <div class="err on" id="r3-err">Выберите хотя бы 3 интереса</div>
+      <div class="snav">
+        <button class="btn btn-s" onclick="showRS(2)">← Назад</button>
+        <button class="btn btn-p" onclick="doRegister()" id="reg-btn">Создать аккаунт ✓</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app-screen">
+  <div class="app-wrap">
+    <!-- LEFT -->
+    <div class="lcol">
+      <div class="nav-user" onclick="setView('profile')">
+        <div class="nav-u-av" id="nav-av"></div>
+        <div class="nav-u-info">
+          <div class="nav-u-name" id="nav-name">…</div>
+          <div class="nav-u-handle" id="nav-handle">…</div>
+        </div>
+      </div>
+      <div class="nav-links">
+        <div class="nlink on" id="nl-feed" onclick="setView('feed')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          Лента
+        </div>
+        <div class="nlink" id="nl-friends" onclick="setView('friends')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Друзья
+          <span class="nbadge nbadge-green hidden" id="badge-friends"></span>
+        </div>
+        <div class="nlink" id="nl-messages" onclick="setView('messages')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Сообщения
+          <span class="nbadge nbadge-blue hidden" id="badge-msgs"></span>
+        </div>
+        <div class="nlink" id="nl-search" onclick="setView('search')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Поиск людей
+        </div>
+        <div class="nlink" id="nl-notifications" onclick="setView('notifications')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          Уведомления
+          <span class="nbadge nbadge-red hidden" id="badge-notifs"></span>
+        </div>
+        <div class="nlink" id="nl-profile" onclick="setView('profile')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Мой профиль
+        </div>
+        <div class="nlink" id="nl-settings" onclick="setView('settings')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Настройки
+        </div>
+        <div style="margin-top:8px">
+          <div class="nlink" onclick="doLogout()" style="color:var(--red)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            Выйти
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MID -->
+    <div class="mcol">
+      <div class="view on" id="view-feed"><div class="vscroll" id="feed-scroll"></div></div>
+      <div class="view" id="view-friends"><div class="vhead"><div class="vhead-title">Друзья</div><button class="btn btn-s" onclick="setView('search')">+ Найти</button></div><div class="vscroll" id="friends-scroll"></div></div>
+      <div class="view" id="view-messages">
+        <div class="msgs-layout">
+          <div class="msgs-left"><div class="vhead" style="flex-shrink:0"><div class="vhead-title">Сообщения</div></div><div class="mlist" id="mlist"></div></div>
+          <div id="chat-zone" style="flex:1;display:flex;overflow:hidden">
+            <div class="no-chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Выберите диалог</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="view" id="view-search">
+        <div class="search-wrap"><div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input id="search-inp" placeholder="Имя, фамилия или @username…" oninput="doSearch(this.value)"/></div></div>
+        <div class="vscroll" id="search-results"><div class="empty-state"><div class="empty-ico">🔍</div><div class="empty-txt">Введите имя или @username</div></div></div>
+      </div>
+      <div class="view" id="view-notifications"><div class="vhead"><div class="vhead-title">Уведомления</div><button class="btn btn-s" onclick="markNotifsRead()">Прочитать все</button></div><div style="flex:1;overflow-y:auto" id="notif-list"></div></div>
+      <div class="view" id="view-profile"><div style="flex:1;overflow-y:auto" id="profile-content"></div></div>
+      <div class="view" id="view-settings"><div class="vhead"><div class="vhead-title">Настройки</div></div><div class="vscroll" id="settings-content"></div></div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="rcol" id="rcol">
+      <div class="rp-sec"><div class="rp-ttl">Онлайн</div><div id="rp-online"></div></div>
+      <div class="rp-sec"><div class="rp-ttl">Вы можете знать</div><div id="rp-suggest"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-ov" id="m-av"><div class="modal-box">
+  <button class="modal-close" onclick="closeM('m-av')">✕</button>
+  <div class="modal-title">Изменить фото профиля</div>
+  <div class="av-reg" style="margin-bottom:0">
+    <div class="av-circ" id="m-av-prev" onclick="document.getElementById('m-av-inp').click()"><div class="av-circ-ov">Загрузить</div></div>
+    <div class="av-reg-btns">
+      <button class="av-upload-btn" onclick="document.getElementById('m-av-inp').click()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Загрузить с устройства
+      </button>
+      <input type="file" id="m-av-inp" accept="image/*" onchange="handleAvModal(event)"/>
+      <div class="av-note">Только файлы с устройства</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+    <button class="btn btn-s" onclick="closeM('m-av')">Отмена</button>
+    <button class="btn btn-p" onclick="saveAvModal()">Сохранить</button>
+  </div>
+</div></div>
+
+<div class="modal-ov" id="m-username"><div class="modal-box">
+  <button class="modal-close" onclick="closeM('m-username')">✕</button>
+  <div class="modal-title">Задать @username</div>
+  <div class="warn-box">⚠️ <strong>Внимание:</strong> username можно установить только один раз. После сохранения изменить его будет невозможно.</div>
+  <div class="fr"><label class="lbl">@username</label>
+    <input class="inp" id="un-inp" placeholder="только латиница, цифры и _" oninput="this.value=this.value.replace(/[^a-zA-Z0-9_]/g,'').toLowerCase()"/>
+    <div class="err" id="un-err">Имя уже занято или слишком короткое (мин. 3 символа)</div></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end">
+    <button class="btn btn-s" onclick="closeM('m-username')">Отмена</button>
+    <button class="btn btn-p" onclick="saveUsername()">Сохранить навсегда</button>
+  </div>
+</div></div>
+
+<div class="modal-ov" id="m-editpf"><div class="modal-box">
+  <button class="modal-close" onclick="closeM('m-editpf')">✕</button>
+  <div class="modal-title">Редактировать профиль</div>
+  <div class="fr2"><div><label class="lbl">Имя</label><input class="inp" id="ep-fn"/></div><div><label class="lbl">Фамилия</label><input class="inp" id="ep-ln"/></div></div>
+  <div class="fr" style="margin-top:12px"><label class="lbl">О себе</label><textarea class="inp" id="ep-bio" rows="3"></textarea></div>
+  <div class="fr"><label class="lbl">Город</label><input class="inp" id="ep-city"/></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
+    <button class="btn btn-s" onclick="closeM('m-editpf')">Отмена</button>
+    <button class="btn btn-p" onclick="saveEditProfile()">Сохранить</button>
+  </div>
+</div></div>
+
+<div class="modal-ov" id="m-userpf"><div class="modal-box" style="padding:0;overflow:hidden;max-width:480px"><button class="modal-close" onclick="closeM('m-userpf')" style="z-index:2">✕</button><div id="m-userpf-content"></div></div></div>
+
+<script>
+// ════════════════════════════════════════════
+//  WAIT FOR FIREBASE
+// ════════════════════════════════════════════
+let FB;
+window.addEventListener('fb-ready', () => {
+  FB = window._fb;
+  init();
+});
+// Fallback if module already loaded
+if (window._fb) { FB = window._fb; init(); }
+
+// ════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════
+let CU = null; // current user object from Firestore
+let regData = {};
+let regAvData = null;
+let modalAvData = null;
+let activeChatUid = null;
+let chatUnsub = null;
+let feedUnsub = null;
+let onlineInterval = null;
+
+// ════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════
+function init() {
+  // Apply saved theme
+  const savedTheme = localStorage.getItem('svyaz_theme') || 'dark';
+  document.body.setAttribute('data-theme', savedTheme);
+
+  FB.onAuthStateChanged(FB.auth, async user => {
+    if (user) {
+      await loadCurrentUser(user.uid);
+      showApp();
+    } else {
+      showAuth();
+    }
+  });
+}
+
+async function loadCurrentUser(uid) {
+  const snap = await FB.getDoc(FB.doc(FB.db, 'users', uid));
+  if (snap.exists()) {
+    CU = { id: uid, ...snap.data() };
+  }
+}
+
+function showAuth() {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('app-screen').style.display = 'none';
+}
+
+function showApp() {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'flex';
+  updateNavUser();
+  setView('feed');
+  renderRightPanel();
+  startPresence();
+  subscribeNotifBadge();
+}
+
+// ════════════════════════════════════════════
+//  PRESENCE (онлайн статус)
+// ════════════════════════════════════════════
+function startPresence() {
+  if (!CU) return;
+  const uref = FB.doc(FB.db, 'users', CU.id);
+  FB.updateDoc(uref, { online: true, lastSeen: FB.serverTimestamp() });
+  window.addEventListener('beforeunload', () => {
+    FB.updateDoc(uref, { online: false, lastSeen: FB.serverTimestamp() });
+  });
+  // ping every 60s
+  onlineInterval = setInterval(() => {
+    FB.updateDoc(uref, { lastSeen: FB.serverTimestamp() });
+  }, 60000);
+}
+
+// ════════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════════
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+function fullName(u) { return ((u.name||'') + ' ' + (u.surname||'')).trim() || u.email || '?' }
+function initials(u) { return ((u.name||'')[0]||(u.surname||'')[0]||'?').toUpperCase() }
+function fmtTime(ts) {
+  if (!ts) return '';
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  const diff = (Date.now() - d) / 1000;
+  if (diff < 60) return 'только что';
+  if (diff < 3600) return Math.floor(diff/60) + ' мин';
+  if (diff < 86400) return Math.floor(diff/3600) + ' ч';
+  return d.toLocaleDateString('ru-RU');
+}
+function avHTML(u, size=38) {
+  const colors = ['#1a2a42','#2a1a42','#1a422a','#422a1a','#2a421a'];
+  const tcolors = ['#4f9cf9','#a855f7','#3ecf8e','#f5a623','#84cc16'];
+  const ci = (u?.name||'A').charCodeAt(0) % 5;
+  if (u?.avatarUrl) return `<img src="${u.avatarUrl}" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover" loading="lazy"/>`;
+  return `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${colors[ci]};display:flex;align-items:center;justify-content:center;font-size:${Math.round(size*.36)}px;font-weight:800;color:${tcolors[ci]};flex-shrink:0">${initials(u)}</div>`;
+}
+
+// ════════════════════════════════════════════
+//  AUTH
+// ════════════════════════════════════════════
+function authTab(t) {
+  ['login','reg'].forEach(x => document.getElementById('tab-'+x).classList.toggle('on', x===t));
+  document.getElementById('pane-login').classList.toggle('on', t==='login');
+  ['pane-r1','pane-r2','pane-r3'].forEach(id => document.getElementById(id).classList.remove('on'));
+  if (t==='reg') document.getElementById('pane-r1').classList.add('on');
+}
+function showRS(n) {
+  ['pane-r1','pane-r2','pane-r3'].forEach((id,i) => document.getElementById(id).classList.toggle('on', i===n-1));
+}
+function r1Next() {
+  const fn = document.getElementById('r-fn').value.trim();
+  const ln = document.getElementById('r-ln').value.trim();
+  const em = document.getElementById('r-em').value.trim();
+  const pw = document.getElementById('r-pw').value;
+  const pw2 = document.getElementById('r-pw2').value;
+  document.getElementById('r-em-err').classList.remove('on');
+  document.getElementById('r-pw-err').classList.remove('on');
+  if (!fn || !ln) { alert('Введите имя и фамилию'); return; }
+  if (!em.match(/^[^@]+@[^@]+\.[^@]+$/)) { document.getElementById('r-em-err').classList.add('on'); return; }
+  if (pw.length < 8 || pw !== pw2) { document.getElementById('r-pw-err').classList.add('on'); return; }
+  regData = { fn, ln, em, pw, dob: document.getElementById('r-dob').value };
+  document.getElementById('av-initials-reg').textContent = fn[0].toUpperCase();
+  showRS(2);
+}
+function handleAvReg(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = e => {
+    regAvData = e.target.result;
+    const c = document.getElementById('av-prev-reg');
+    c.innerHTML = `<img src="${regAvData}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/><div class="av-circ-ov">Изменить</div>`;
+  };
+  r.readAsDataURL(f);
+}
+async function doRegister() {
+  const interests = [...document.querySelectorAll('#int-wrap .int-tag.on')].map(e=>e.textContent.trim());
+  if (interests.length < 3) { document.getElementById('r3-err').classList.add('on'); return; }
+  document.getElementById('r3-err').classList.remove('on');
+  document.getElementById('reg-btn').textContent = 'Создаём аккаунт…';
+  document.getElementById('reg-btn').disabled = true;
+  regData.bio = document.getElementById('r-bio').value.trim();
+  regData.city = document.getElementById('r-city').value.trim();
+  try {
+    const cred = await FB.createUserWithEmailAndPassword(FB.auth, regData.em, regData.pw);
+    const uid = cred.user.uid;
+    // Store avatar as base64 directly in Firestore (no Storage needed)
+    const avatarUrl = regAvData || null;
+    const userData = {
+      name: regData.fn, surname: regData.ln, email: regData.em,
+      username: '', usernameLocked: false,
+      avatarUrl, bio: regData.bio, city: regData.city, dob: regData.dob,
+      interests, friends: [], friendRequests: [], sentRequests: [],
+      online: true, lastSeen: FB.serverTimestamp(), createdAt: FB.serverTimestamp()
+    };
+    await FB.setDoc(FB.doc(FB.db, 'users', uid), userData);
+    CU = { id: uid, ...userData };
+  } catch(e) {
+    alert('Ошибка: ' + e.message);
+    document.getElementById('reg-btn').textContent = 'Создать аккаунт ✓';
+    document.getElementById('reg-btn').disabled = false;
+  }
+}
+async function doLogin() {
+  const em = document.getElementById('l-em').value.trim();
+  const pw = document.getElementById('l-pw').value;
+  document.getElementById('l-err').classList.remove('on');
+  document.getElementById('login-btn').textContent = 'Входим…';
+  document.getElementById('login-btn').disabled = true;
+  try {
+    await FB.signInWithEmailAndPassword(FB.auth, em, pw);
+  } catch(e) {
+    document.getElementById('l-err').classList.add('on');
+    document.getElementById('login-btn').textContent = 'Войти';
+    document.getElementById('login-btn').disabled = false;
+  }
+}
+async function doLogout() {
+  if (CU) await FB.updateDoc(FB.doc(FB.db, 'users', CU.id), { online: false });
+  clearInterval(onlineInterval);
+  if (feedUnsub) feedUnsub();
+  if (chatUnsub) chatUnsub();
+  await FB.signOut(FB.auth);
+  CU = null;
+}
+function updateNavUser() {
+  if (!CU) return;
+  const el = document.getElementById('nav-av');
+  el.innerHTML = avHTML(CU, 40);
+  el.style.background = 'transparent';
+  document.getElementById('nav-name').textContent = fullName(CU);
+  document.getElementById('nav-handle').textContent = CU.username ? ('@'+CU.username) : 'Нет username';
+}
+
+// ════════════════════════════════════════════
+//  VIEWS
+// ════════════════════════════════════════════
+function setView(v) {
+  ['feed','friends','messages','search','notifications','profile','settings'].forEach(id => {
+    document.getElementById('view-'+id).classList.toggle('on', id===v);
+    const nl = document.getElementById('nl-'+id);
+    if (nl) nl.classList.toggle('on', id===v);
+  });
+  document.getElementById('rcol').classList.toggle('hidden', v==='messages');
+  if (v==='feed') renderFeed();
+  else if (v==='friends') renderFriends();
+  else if (v==='messages') renderMsgList();
+  else if (v==='notifications') renderNotifications();
+  else if (v==='profile') renderMyProfile();
+  else if (v==='settings') renderSettings();
+  else if (v==='search') document.getElementById('search-inp').focus();
+}
+
+// ════════════════════════════════════════════
+//  FEED
+// ════════════════════════════════════════════
+async function renderFeed() {
+  if (feedUnsub) feedUnsub();
+  const el = document.getElementById('feed-scroll');
+  el.innerHTML = composerHTML() + '<div id="posts-list"><div style="padding:20px;text-align:center;color:var(--text3)">Загрузка…</div></div>';
+  const friendIds = [...(CU.friends||[]), CU.id];
+  const q = FB.query(FB.collection(FB.db,'posts'), FB.where('uid','in',friendIds.length?friendIds:[CU.id]), FB.orderBy('createdAt','desc'), FB.limit(50));
+  feedUnsub = FB.onSnapshot(q, snap => {
+    const posts = snap.docs.map(d=>({id:d.id,...d.data()}));
+    const pl = document.getElementById('posts-list');
+    if (!pl) return;
+    if (!posts.length) { pl.innerHTML = `<div class="empty-state"><div class="empty-ico">📰</div><div class="empty-txt">Лента пуста</div><div class="empty-sub">Добавьте друзей или опубликуйте пост</div></div>`; return; }
+    pl.innerHTML = posts.map(renderPostHTML).join('');
+  });
+}
+function composerHTML() {
+  return `<div class="composer">
+    <div class="comp-top">
+      <div class="c-av">${avHTML(CU,38)}</div>
+      <textarea class="c-textarea" id="post-txt" placeholder="Что у вас нового, ${esc(CU.name)}?" rows="2"></textarea>
+    </div>
+    <img id="post-img-prev" class="comp-img-prev"/>
+    <div class="comp-btns">
+      <button class="c-btn" onclick="document.getElementById('post-file').click()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Фото
+      </button>
+      <input type="file" id="post-file" accept="image/*" onchange="handlePostFile(event)"/>
+      <button class="c-post-btn" onclick="publishPost()">Опубликовать</button>
+    </div>
+  </div>`;
+}
+let postImgData = null;
+function handlePostFile(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = e => { postImgData = e.target.result; const p=document.getElementById('post-img-prev'); p.src=postImgData; p.style.display='block'; };
+  r.readAsDataURL(f);
+}
+async function publishPost() {
+  const txt = document.getElementById('post-txt').value.trim();
+  if (!txt && !postImgData) return;
+  // Save image as base64 directly in Firestore document (no Storage needed)
+  const imageUrl = postImgData || null;
+  await FB.addDoc(FB.collection(FB.db,'posts'), { uid:CU.id, text:txt, imageUrl, likes:[], createdAt:FB.serverTimestamp() });
+  postImgData = null;
+  document.getElementById('post-txt').value = '';
+  const p = document.getElementById('post-img-prev'); if(p){p.src='';p.style.display='none';}
+  const fi = document.getElementById('post-file'); if(fi) fi.value='';
+}
+function renderPostHTML(p) {
+  const liked = (p.likes||[]).includes(CU.id);
+  const uData = p._userData || {};
+  return `<div class="post" id="post-${p.id}">
+    <div class="post-hd">
+      <div class="p-av" onclick="openUserProfile('${esc(p.uid)}')" data-uid="${esc(p.uid)}">${p._avatarHtml||'<div style="width:38px;height:38px;border-radius:50%;background:var(--ac-bg)"></div>'}</div>
+      <div class="p-meta">
+        <div class="p-author" onclick="openUserProfile('${esc(p.uid)}')">${esc(p._name||'...')}</div>
+        <div class="p-time">${fmtTime(p.createdAt)}</div>
+      </div>
+      ${p.uid===CU.id?`<div class="p-menu" onclick="deletePost('${p.id}')">🗑</div>`:'<div class="p-menu">···</div>'}
+    </div>
+    ${p.text?`<div class="p-body">${esc(p.text).replace(/#(\w+)/g,'<span class="htag">#$1</span>')}</div>`:''}
+    ${p.imageUrl?`<img class="p-img" src="${p.imageUrl}" loading="lazy"/>`:''}
+    <div class="p-acts">
+      <button class="pact${liked?' liked':''}" onclick="toggleLike('${p.id}','${p.uid}',this)">
+        <svg viewBox="0 0 24 24" fill="${liked?'currentColor':'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span>${(p.likes||[]).length||''}</span> Нравится
+      </button>
+      <div class="pact-sp"></div>
+    </div>
+  </div>`;
+}
+// Enrich posts with user data
+FB && (() => {
+  const origSnapshot = FB.onSnapshot;
+})();
+
+async function enrichAndRenderPosts(posts) {
+  const uids = [...new Set(posts.map(p=>p.uid))];
+  const umap = {};
+  await Promise.all(uids.map(async uid => {
+    const snap = await FB.getDoc(FB.doc(FB.db,'users',uid));
+    if (snap.exists()) umap[uid] = snap.data();
+  }));
+  return posts.map(p => {
+    const u = umap[p.uid]||{};
+    return { ...p, _name: fullName(u), _avatarHtml: avHTML(u,38) };
+  });
+}
+
+async function toggleLike(pid, puid, btn) {
+  const pref = FB.doc(FB.db,'posts',pid);
+  const snap = await FB.getDoc(pref);
+  if (!snap.exists()) return;
+  const likes = snap.data().likes||[];
+  const already = likes.includes(CU.id);
+  await FB.updateDoc(pref, { likes: already ? FB.arrayRemove(CU.id) : FB.arrayUnion(CU.id) });
+  if (!already && puid !== CU.id) pushNotif(puid, `<strong>${esc(fullName(CU))}</strong> оценил(а) вашу запись`, '❤️');
+}
+async function deletePost(pid) {
+  if (!confirm('Удалить запись?')) return;
+  await FB.deleteDoc(FB.doc(FB.db,'posts',pid));
+}
+
+// ════════════════════════════════════════════
+//  FRIENDS
+// ════════════════════════════════════════════
+async function renderFriends() {
+  const el = document.getElementById('friends-scroll');
+  el.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text3)">Загрузка…</div>';
+  await loadCurrentUser(CU.id);
+  const reqs = CU.friendRequests||[];
+  const friends = CU.friends||[];
+  const umap = {};
+  const allIds = [...new Set([...reqs,...friends])];
+  await Promise.all(allIds.map(async id => {
+    const s = await FB.getDoc(FB.doc(FB.db,'users',id));
+    if (s.exists()) umap[id] = {id,...s.data()};
+  }));
+  let html = '';
+  if (reqs.length) {
+    html += `<div class="fsec-title">Заявки в друзья <span class="pill pill-g">${reqs.length}</span></div>`;
+    reqs.forEach(uid => {
+      const u = umap[uid]||{id:uid,name:'?'};
+      html += `<div class="fcard"><div class="f-av" onclick="openUserProfile('${uid}')">${avHTML(u,46)}</div>
+        <div class="f-info"><div class="f-name" onclick="openUserProfile('${uid}')">${esc(fullName(u))}</div><div class="f-sub">${esc(u.city||'')}</div></div>
+        <div class="f-acts"><button class="fa fa-accept" onclick="acceptFriend('${uid}')">Принять</button><button class="fa fa-decline" onclick="declineFriend('${uid}')">Отклонить</button></div>
+      </div>`;
+    });
+  }
+  if (friends.length) {
+    html += `<div class="fsec-title" style="margin-top:${reqs.length?'20px':'0'}">Друзья <span style="font-size:14px;font-weight:500;color:var(--text2)">${friends.length}</span></div>`;
+    friends.forEach(uid => {
+      const u = umap[uid]||{id:uid,name:'?'};
+      html += `<div class="fcard"><div class="f-av" onclick="openUserProfile('${uid}')">${avHTML(u,46)}</div>
+        <div class="f-info"><div class="f-name" onclick="openUserProfile('${uid}')">${esc(fullName(u))}</div><div class="f-sub">${esc(u.city||'')}${u.online?'<span class="online-badge"></span>':''}</div></div>
+        <div class="f-acts"><button class="fa fa-msg" onclick="startChat('${uid}')">Написать</button><button class="fa fa-remove" onclick="removeFriend('${uid}')">Удалить</button></div>
+      </div>`;
+    });
+  }
+  if (!reqs.length && !friends.length) html = `<div class="empty-state"><div class="empty-ico">👥</div><div class="empty-txt">Друзей пока нет</div><div class="empty-sub">Найдите людей через поиск</div></div>`;
+  el.innerHTML = html;
+  updateBadges();
+}
+async function addFriend(uid) {
+  const cuRef = FB.doc(FB.db,'users',CU.id);
+  const targetRef = FB.doc(FB.db,'users',uid);
+  await FB.updateDoc(cuRef, { sentRequests: FB.arrayUnion(uid) });
+  await FB.updateDoc(targetRef, { friendRequests: FB.arrayUnion(CU.id) });
+  pushNotif(uid, `<strong>${esc(fullName(CU))}</strong> хочет добавить вас в друзья`, '👤');
+  await loadCurrentUser(CU.id);
+}
+async function acceptFriend(uid) {
+  const cuRef = FB.doc(FB.db,'users',CU.id);
+  const otherRef = FB.doc(FB.db,'users',uid);
+  await FB.updateDoc(cuRef, { friendRequests: FB.arrayRemove(uid), friends: FB.arrayUnion(uid) });
+  await FB.updateDoc(otherRef, { sentRequests: FB.arrayRemove(CU.id), friends: FB.arrayUnion(CU.id) });
+  const oSnap = await FB.getDoc(otherRef);
+  const o = oSnap.data()||{};
+  pushNotif(uid, `<strong>${esc(fullName(CU))}</strong> принял(а) вашу заявку`, '✅');
+  await loadCurrentUser(CU.id);
+  renderFriends();
+}
+async function declineFriend(uid) {
+  const cuRef = FB.doc(FB.db,'users',CU.id);
+  const otherRef = FB.doc(FB.db,'users',uid);
+  await FB.updateDoc(cuRef, { friendRequests: FB.arrayRemove(uid) });
+  await FB.updateDoc(otherRef, { sentRequests: FB.arrayRemove(CU.id) });
+  await loadCurrentUser(CU.id);
+  renderFriends();
+}
+async function removeFriend(uid) {
+  if (!confirm('Удалить из друзей?')) return;
+  const cuRef = FB.doc(FB.db,'users',CU.id);
+  const otherRef = FB.doc(FB.db,'users',uid);
+  await FB.updateDoc(cuRef, { friends: FB.arrayRemove(uid) });
+  await FB.updateDoc(otherRef, { friends: FB.arrayRemove(CU.id) });
+  await loadCurrentUser(CU.id);
+  renderFriends();
+}
+
+// ════════════════════════════════════════════
+//  MESSAGES
+// ════════════════════════════════════════════
+async function renderMsgList() {
+  const el = document.getElementById('mlist');
+  const friends = CU.friends||[];
+  if (!friends.length) { el.innerHTML = `<div style="padding:20px;text-align:center;color:var(--text3);font-size:13px">Добавьте друзей, чтобы переписываться</div>`; return; }
+  const usnaps = await Promise.all(friends.map(id => FB.getDoc(FB.doc(FB.db,'users',id))));
+  const users = usnaps.map(s => s.exists()?{id:s.id,...s.data()}:null).filter(Boolean);
+  // Get last message for each
+  const convos = await Promise.all(users.map(async u => {
+    const key = convKey(CU.id, u.id);
+    const q = FB.query(FB.collection(FB.db,'messages'), FB.where('convKey','==',key), FB.orderBy('createdAt','desc'), FB.limit(1));
+    const snap = await FB.getDocs(q);
+    const lastMsg = snap.docs[0]?.data()||null;
+    const unreadQ = FB.query(FB.collection(FB.db,'messages'), FB.where('convKey','==',key), FB.where('to','==',CU.id), FB.where('read','==',false));
+    const unreadSnap = await FB.getDocs(unreadQ);
+    return { u, lastMsg, unread: unreadSnap.size };
+  }));
+  convos.sort((a,b)=>(b.lastMsg?.createdAt?.seconds||0)-(a.lastMsg?.createdAt?.seconds||0));
+  el.innerHTML = convos.map(c => {
+    const preview = c.lastMsg ? (c.lastMsg.from===CU.id?'Вы: ':c.u.name+': ')+c.lastMsg.text.slice(0,38) : 'Нет сообщений';
+    return `<div class="mitem${activeChatUid===c.u.id?' on':''}" onclick="openChat('${c.u.id}')">
+      <div class="m-av">${avHTML(c.u,44)}</div>
+      <div class="m-meta"><div class="m-name">${esc(fullName(c.u))}</div><div class="m-prev">${esc(preview)}</div></div>
+      <div class="m-right">${c.lastMsg?`<div class="m-time">${fmtTime(c.lastMsg.createdAt)}</div>`:''} ${c.unread?`<div class="m-unread">${c.unread}</div>`:''}</div>
+    </div>`;
+  }).join('');
+}
+function convKey(a,b) { return [a,b].sort().join('__'); }
+async function openChat(uid) {
+  activeChatUid = uid;
+  if (chatUnsub) chatUnsub();
+  const uSnap = await FB.getDoc(FB.doc(FB.db,'users',uid));
+  const u = uSnap.exists()?{id:uid,...uSnap.data()}:{id:uid,name:'?'};
+  const key = convKey(CU.id, uid);
+  // Mark read
+  const unreadQ = FB.query(FB.collection(FB.db,'messages'), FB.where('convKey','==',key), FB.where('to','==',CU.id), FB.where('read','==',false));
+  const unreadSnap = await FB.getDocs(unreadQ);
+  unreadSnap.docs.forEach(d => FB.updateDoc(d.ref,{read:true}));
+  document.getElementById('chat-zone').innerHTML = `<div class="chat-area">
+    <div class="chat-hd">
+      <div class="chat-hd-av">${avHTML(u,36)}</div>
+      <div class="chat-hd-info"><div class="chat-hd-name">${esc(fullName(u))}</div><div class="chat-hd-status">${u.online?'В сети':'Был(а) '+fmtTime(u.lastSeen)}</div></div>
+    </div>
+    <div class="chat-msgs" id="chat-msgs"></div>
+    <div class="chat-inp-row">
+      <textarea class="chat-inp" id="chat-inp" placeholder="Написать…" rows="1" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg('${uid}')}"></textarea>
+      <button class="chat-send" onclick="sendMsg('${uid}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+    </div>
+  </div>`;
+  const q = FB.query(FB.collection(FB.db,'messages'), FB.where('convKey','==',key), FB.orderBy('createdAt','asc'), FB.limit(100));
+  chatUnsub = FB.onSnapshot(q, snap => {
+    const msgs = snap.docs.map(d=>({id:d.id,...d.data()}));
+    const el = document.getElementById('chat-msgs'); if (!el) return;
+    el.innerHTML = msgs.map(m => {
+      const isOwn = m.from===CU.id;
+      return `<div class="bwrap${isOwn?' own':''}">
+        ${!isOwn?`<div class="bav">${avHTML(u,24)}</div>`:''}
+        <div class="bubble">${esc(m.text)}</div>
+        <div class="btime">${fmtTime(m.createdAt)}</div>
+      </div>`;
+    }).join('');
+    setTimeout(()=>{el.scrollTop=el.scrollHeight},20);
+  });
+  renderMsgList();
+  updateBadges();
+}
+async function sendMsg(uid) {
+  const inp = document.getElementById('chat-inp'); if (!inp||!inp.value.trim()) return;
+  const txt = inp.value.trim(); inp.value=''; inp.style.height='';
+  await FB.addDoc(FB.collection(FB.db,'messages'), { convKey:convKey(CU.id,uid), from:CU.id, to:uid, text:txt, read:false, createdAt:FB.serverTimestamp() });
+  renderMsgList(); updateBadges();
+}
+function startChat(uid) { setView('messages'); setTimeout(()=>openChat(uid),80); }
+
+// ════════════════════════════════════════════
+//  SEARCH
+// ════════════════════════════════════════════
+async function doSearch(q) {
+  q = q.trim().toLowerCase();
+  const el = document.getElementById('search-results');
+  if (!q) { el.innerHTML=`<div class="empty-state"><div class="empty-ico">🔍</div><div class="empty-txt">Введите имя или @username</div></div>`; return; }
+  const snap = await FB.getDocs(FB.collection(FB.db,'users'));
+  const all = snap.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.id!==CU.id);
+  const results = all.filter(u =>
+    fullName(u).toLowerCase().includes(q) ||
+    (u.username||'').toLowerCase().includes(q) ||
+    (u.email||'').toLowerCase().includes(q)
+  );
+  await loadCurrentUser(CU.id);
+  if (!results.length) { el.innerHTML=`<div class="empty-state"><div class="empty-ico">😕</div><div class="empty-txt">Никого не найдено</div></div>`; return; }
+  el.innerHTML = results.map(u => {
+    const isFriend = (CU.friends||[]).includes(u.id);
+    const isPending = (CU.sentRequests||[]).includes(u.id);
+    const hasReq = (CU.friendRequests||[]).includes(u.id);
+    let btn;
+    if (isFriend) btn=`<button class="fa fa-msg" onclick="startChat('${u.id}');closeM('m-userpf')">Написать</button>`;
+    else if (hasReq) btn=`<button class="fa fa-accept" onclick="acceptFriend('${u.id}');doSearch(document.getElementById('search-inp').value)">Принять</button>`;
+    else if (isPending) btn=`<button class="btn btn-s" disabled style="opacity:.6">Отправлено</button>`;
+    else btn=`<button class="fa fa-add" onclick="addFriend('${u.id}');doSearch(document.getElementById('search-inp').value)">+ Друг</button>`;
+    return `<div class="fcard" onclick="openUserProfile('${u.id}')">
+      <div class="f-av">${avHTML(u,46)}</div>
+      <div class="f-info"><div class="f-name">${esc(fullName(u))}</div>
+      <div class="f-sub">${u.username?('@'+esc(u.username)+' · '):''} ${esc(u.city||'')}</div>
+      ${u.interests?.length?`<div style="font-size:11px;color:var(--text3);margin-top:2px">${u.interests.slice(0,3).join(' · ')}</div>`:''}
+      </div>
+      <div onclick="event.stopPropagation()">${btn}</div>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════
+//  PROFILE
+// ════════════════════════════════════════════
+async function renderMyProfile() {
+  await loadCurrentUser(CU.id);
+  renderProfileFor(CU, 'profile-content', true);
+}
+async function renderProfileFor(u, containerId, isSelf) {
+  const el = document.getElementById(containerId); if (!el) return;
+  const postsSnap = await FB.getDocs(FB.query(FB.collection(FB.db,'posts'), FB.where('uid','==',u.id), FB.orderBy('createdAt','desc'), FB.limit(50)));
+  const posts = postsSnap.docs.map(d=>({id:d.id,...d.data()}));
+  await loadCurrentUser(CU.id);
+  const isFriend = !isSelf && (CU.friends||[]).includes(u.id);
+  const isPending = !isSelf && (CU.sentRequests||[]).includes(u.id);
+  const hasReq = !isSelf && (CU.friendRequests||[]).includes(u.id);
+  let btns = '';
+  if (isSelf) btns=`<button class="btn btn-s" onclick="openEditProfile()">Редактировать</button><button class="btn btn-s" onclick="openM('m-av')">Изменить фото</button>`;
+  else if (isFriend) btns=`<button class="btn btn-p" onclick="startChat('${u.id}')">Написать</button><button class="btn btn-s" onclick="removeFriend('${u.id}');closeM('m-userpf')">Удалить</button>`;
+  else if (hasReq) btns=`<button class="btn btn-p" onclick="acceptFriend('${u.id}')">Принять заявку</button>`;
+  else if (isPending) btns=`<button class="btn btn-s" disabled style="opacity:.6">Заявка отправлена</button>`;
+  else btns=`<button class="btn btn-p" onclick="addFriend('${u.id}')">+ Добавить в друзья</button>`;
+  const joined = u.createdAt?.toDate ? u.createdAt.toDate().toLocaleDateString('ru-RU',{year:'numeric',month:'long'}) : '';
+  el.innerHTML=`
+    <div class="pf-cover" style="position:relative">
+      <div class="pf-cover-bg"></div>
+      ${isSelf?`<button class="pf-cover-btn" onclick="document.getElementById('cover-file').click()">Изменить обложку</button><input type="file" id="cover-file" accept="image/*" style="display:none" onchange="handleCoverUpload(event)"/>`:'' }
+    </div>
+    <div style="position:relative">
+      <div class="pf-av-wrap" ${isSelf?'onclick="openM(\'m-av\')"':''} style="${isSelf?'cursor:pointer':''}">
+        ${avHTML(u,76)}
+      </div>
+    </div>
+    <div class="pf-info">
+      <div class="pf-name">${esc(fullName(u))}</div>
+      <div class="pf-handle">${u.username?('@'+esc(u.username)):''} ${joined?'· с '+joined:''}</div>
+      ${u.bio?`<div class="pf-bio">${esc(u.bio)}</div>`:''}
+      ${u.city?`<div class="pf-loc">📍 ${esc(u.city)}</div>`:''}
+      <div class="pf-stats">
+        <div class="pst"><div class="pst-n">${posts.length}</div><div class="pst-l">Записей</div></div>
+        <div class="pst"><div class="pst-n">${(u.friends||[]).length}</div><div class="pst-l">Друзей</div></div>
+      </div>
+      <div class="pf-btns">${btns}</div>
+    </div>
+    ${u.interests?.length?`<div class="pf-tags">${u.interests.map(i=>`<span class="pf-tag">${esc(i)}</span>`).join('')}</div>`:''}
+    <div class="pf-tabs">
+      <div class="ptab on" id="ptab-posts" onclick="showPTab('posts','${u.id}',this)">Записи</div>
+      <div class="ptab" id="ptab-photos" onclick="showPTab('photos','${u.id}',this)">Фото</div>
+    </div>
+    <div id="pf-tab-content"></div>`;
+  renderPTab('posts', posts);
+}
+function showPTab(tab, uid, el) {
+  document.querySelectorAll('.ptab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  // re-fetch posts for this uid
+  FB.getDocs(FB.query(FB.collection(FB.db,'posts'), FB.where('uid','==',uid), FB.orderBy('createdAt','desc'), FB.limit(50))).then(snap=>{
+    renderPTab(tab, snap.docs.map(d=>({id:d.id,...d.data()})));
+  });
+}
+async function renderPTab(tab, posts) {
+  const el = document.getElementById('pf-tab-content'); if (!el) return;
+  if (tab==='posts') {
+    if (!posts.length) { el.innerHTML=`<div class="pf-empty">Нет записей</div>`; return; }
+    // enrich
+    const uids=[...new Set(posts.map(p=>p.uid))];
+    const umap={};
+    await Promise.all(uids.map(async id=>{const s=await FB.getDoc(FB.doc(FB.db,'users',id));if(s.exists())umap[id]={id,...s.data()}}));
+    el.innerHTML=`<div style="padding:12px 16px">`+posts.map(p=>{
+      const u=umap[p.uid]||{};
+      return renderPostHTML({...p,_name:fullName(u),_avatarHtml:avHTML(u,38)});
+    }).join('')+'</div>';
+  } else {
+    const wImg = posts.filter(p=>p.imageUrl);
+    if (!wImg.length) { el.innerHTML=`<div class="pf-empty">Нет фотографий</div>`; return; }
+    el.innerHTML=`<div class="pf-grid">`+wImg.map(p=>`<div class="pgc"><img src="${p.imageUrl}" loading="lazy"/></div>`).join('')+'</div>';
+  }
+}
+async function openUserProfile(uid) {
+  if (uid===CU.id) { setView('profile'); return; }
+  const snap = await FB.getDoc(FB.doc(FB.db,'users',uid));
+  if (!snap.exists()) return;
+  const u = {id:uid,...snap.data()};
+  openM('m-userpf');
+  await renderProfileFor(u,'m-userpf-content',false);
+}
+async function handleCoverUpload(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = e => {
+    const bg = document.querySelector('.pf-cover-bg');
+    if (bg) { bg.style.backgroundImage=`url(${e.target.result})`;bg.style.backgroundSize='cover';bg.style.backgroundPosition='center'; }
+  };
+  r.readAsDataURL(f);
+}
+
+// ════════════════════════════════════════════
+//  NOTIFICATIONS
+// ════════════════════════════════════════════
+function subscribeNotifBadge() {
+  const q = FB.query(FB.collection(FB.db,'notifications'), FB.where('to','==',CU.id), FB.where('read','==',false));
+  FB.onSnapshot(q, snap => {
+    const cnt = snap.size;
+    const b = document.getElementById('badge-notifs');
+    b.textContent = cnt; b.classList.toggle('hidden', !cnt);
+  });
+}
+async function pushNotif(toUid, txt, icon) {
+  await FB.addDoc(FB.collection(FB.db,'notifications'), { to:toUid, txt, icon, read:false, createdAt:FB.serverTimestamp() });
+}
+async function renderNotifications() {
+  const q = FB.query(FB.collection(FB.db,'notifications'), FB.where('to','==',CU.id), FB.orderBy('createdAt','desc'), FB.limit(50));
+  const snap = await FB.getDocs(q);
+  const notifs = snap.docs.map(d=>({id:d.id,...d.data()}));
+  const el = document.getElementById('notif-list');
+  if (!notifs.length) { el.innerHTML=`<div class="empty-state"><div class="empty-ico">🔔</div><div class="empty-txt">Нет уведомлений</div></div>`; return; }
+  el.innerHTML = notifs.map(n=>`<div class="notif-i${n.read?'':' unread'}">
+    <div class="notif-ic">${n.icon||'🔔'}</div>
+    <div class="notif-body"><div class="notif-txt">${n.txt}</div><div class="notif-tm">${fmtTime(n.createdAt)}</div></div>
+    ${n.read?'':'<div class="notif-dot"></div>'}
+  </div>`).join('');
+}
+async function markNotifsRead() {
+  const q = FB.query(FB.collection(FB.db,'notifications'), FB.where('to','==',CU.id), FB.where('read','==',false));
+  const snap = await FB.getDocs(q);
+  await Promise.all(snap.docs.map(d=>FB.updateDoc(d.ref,{read:true})));
+  renderNotifications();
+}
+async function updateBadges() {
+  await loadCurrentUser(CU.id);
+  const reqs = (CU.friendRequests||[]).length;
+  const fb = document.getElementById('badge-friends');
+  fb.textContent=reqs; fb.classList.toggle('hidden',!reqs);
+}
+
+// ════════════════════════════════════════════
+//  SETTINGS
+// ════════════════════════════════════════════
+function renderSettings() {
+  const cu = CU;
+  const themes = [
+    {id:'dark',label:'Тёмная',cls:'theme-dark'},
+    {id:'light',label:'Светлая',cls:'theme-light'},
+    {id:'amoled',label:'AMOLED',cls:'theme-amoled'},
+    {id:'purple',label:'Фиолет',cls:'theme-purple'},
+    {id:'matrix',label:'Матрица',cls:'theme-matrix'},
+    {id:'sunset',label:'Закат',cls:'theme-sunset'},
+  ];
+  const curTheme = document.body.getAttribute('data-theme');
+  document.getElementById('settings-content').innerHTML=`
+    <div class="settings-card">
+      <div class="settings-card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> Тема оформления</div>
+      <div class="theme-grid">${themes.map(t=>`<button class="theme-btn ${t.cls}${curTheme===t.id?' on':''}" onclick="setTheme('${t.id}')">${t.label}</button>`).join('')}</div>
+    </div>
+    <div class="settings-card">
+      <div class="settings-card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Аккаунт</div>
+      <div class="settings-body">
+        <div class="srow">
+          <div class="srow-info"><div class="srow-lbl">Имя и фамилия</div><div class="srow-sub">${esc(fullName(cu))}</div></div>
+          <button class="btn btn-s" onclick="openEditProfile()">Изменить</button>
+        </div>
+        <div class="srow">
+          <div class="srow-info"><div class="srow-lbl">Email</div><div class="srow-val">${esc(cu.email)}</div></div>
+        </div>
+        <div class="srow">
+          <div class="srow-info">
+            <div class="srow-lbl">@Username</div>
+            <div class="srow-sub">${cu.username||'Не установлен'}</div>
+            ${cu.usernameLocked?`<div class="lock-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Установлен навсегда</div>`:''}
+          </div>
+          ${cu.usernameLocked?'':`<button class="btn btn-s" onclick="openM('m-username')">Задать</button>`}
+        </div>
+      </div>
+    </div>
+    <div class="settings-card">
+      <div class="settings-card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Профиль</div>
+      <div class="settings-body">
+        <div class="srow">
+          <div class="srow-info"><div class="srow-lbl">О себе</div><div class="srow-sub">${esc(cu.bio||'Не заполнено')}</div></div>
+          <button class="btn btn-s" onclick="openEditProfile()">Изменить</button>
+        </div>
+        <div class="srow">
+          <div class="srow-info"><div class="srow-lbl">Город</div><div class="srow-sub">${esc(cu.city||'Не указан')}</div></div>
+        </div>
+        <div class="srow">
+          <div class="srow-info"><div class="srow-lbl">Интересы</div><div class="srow-sub">${(cu.interests||[]).join(', ')||'Не указаны'}</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="settings-card">
+      <div class="settings-card-title" style="color:var(--red)">⚠ Опасная зона</div>
+      <div class="settings-body">
+        <div class="srow">
+          <div class="srow-info"><div class="srow-lbl">Выйти из аккаунта</div></div>
+          <button class="btn btn-d" onclick="doLogout()">Выйти</button>
+        </div>
+      </div>
+    </div>`;
+}
+function setTheme(t) {
+  document.body.setAttribute('data-theme',t);
+  localStorage.setItem('svyaz_theme',t);
+  renderSettings();
+}
+
+// ════════════════════════════════════════════
+//  EDIT PROFILE
+// ════════════════════════════════════════════
+function openEditProfile() {
+  document.getElementById('ep-fn').value = CU.name||'';
+  document.getElementById('ep-ln').value = CU.surname||'';
+  document.getElementById('ep-bio').value = CU.bio||'';
+  document.getElementById('ep-city').value = CU.city||'';
+  openM('m-editpf');
+}
+async function saveEditProfile() {
+  const update = {
+    name: document.getElementById('ep-fn').value.trim()||CU.name,
+    surname: document.getElementById('ep-ln').value.trim()||CU.surname,
+    bio: document.getElementById('ep-bio').value.trim(),
+    city: document.getElementById('ep-city').value.trim(),
+  };
+  await FB.updateDoc(FB.doc(FB.db,'users',CU.id), update);
+  await loadCurrentUser(CU.id);
+  updateNavUser();
+  closeM('m-editpf');
+  renderMyProfile(); renderSettings();
+}
+
+// ════════════════════════════════════════════
+//  USERNAME
+// ════════════════════════════════════════════
+async function saveUsername() {
+  const val = document.getElementById('un-inp').value.trim().toLowerCase();
+  const err = document.getElementById('un-err');
+  err.classList.remove('on');
+  if (val.length<3) { err.classList.add('on'); err.textContent='Слишком короткое (мин. 3)'; return; }
+  // Check uniqueness
+  const q = FB.query(FB.collection(FB.db,'users'), FB.where('username','==',val));
+  const snap = await FB.getDocs(q);
+  if (!snap.empty) { err.classList.add('on'); err.textContent='Это имя уже занято'; return; }
+  await FB.updateDoc(FB.doc(FB.db,'users',CU.id), { username:val, usernameLocked:true });
+  await loadCurrentUser(CU.id);
+  updateNavUser();
+  closeM('m-username');
+  renderSettings(); renderMyProfile();
+}
+
+// ════════════════════════════════════════════
+//  AVATAR
+// ════════════════════════════════════════════
+function handleAvModal(ev) {
+  const f=ev.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    modalAvData=e.target.result;
+    const c=document.getElementById('m-av-prev');
+    c.innerHTML=`<img src="${modalAvData}" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/><div class="av-circ-ov">Загрузить</div>`;
+  };
+  r.readAsDataURL(f);
+}
+async function saveAvModal() {
+  if (!modalAvData) { closeM('m-av'); return; }
+  // Save base64 directly to Firestore (no Storage needed)
+  const url = modalAvData;
+  await FB.updateDoc(FB.doc(FB.db,'users',CU.id),{avatarUrl:url});
+  await loadCurrentUser(CU.id);
+  updateNavUser();
+  closeM('m-av');
+  renderMyProfile(); renderRightPanel();
+}
+
+// ════════════════════════════════════════════
+//  RIGHT PANEL
+// ════════════════════════════════════════════
+async function renderRightPanel() {
+  const friendIds = CU.friends||[];
+  if (friendIds.length) {
+    const snaps = await Promise.all(friendIds.slice(0,6).map(id=>FB.getDoc(FB.doc(FB.db,'users',id))));
+    const users = snaps.map(s=>s.exists()?{id:s.id,...s.data()}:null).filter(Boolean);
+    document.getElementById('rp-online').innerHTML = users.map(u=>`<div class="online-i" onclick="startChat('${u.id}')">
+      <div class="online-av">${avHTML(u,34)}</div>
+      <div><div class="online-name">${esc(fullName(u))}</div><div class="online-sub">${u.online?'В сети':'Недавно'}</div></div>
+      ${u.online?'<div class="odot"></div>':''}
+    </div>`).join('') || '<div style="font-size:13px;color:var(--text3)">Нет друзей</div>';
+  } else {
+    document.getElementById('rp-online').innerHTML='<div style="font-size:13px;color:var(--text3)">Добавьте друзей</div>';
+  }
+  const allSnap = await FB.getDocs(FB.query(FB.collection(FB.db,'users'),FB.limit(20)));
+  const all = allSnap.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.id!==CU.id&&!(CU.friends||[]).includes(u.id)&&!(CU.sentRequests||[]).includes(u.id)).slice(0,4);
+  document.getElementById('rp-suggest').innerHTML = all.map(u=>`<div class="sug-i">
+    <div class="sug-av" onclick="openUserProfile('${u.id}')" style="cursor:pointer">${avHTML(u,34)}</div>
+    <div class="sug-info" onclick="openUserProfile('${u.id}')" style="cursor:pointer"><div class="sug-name">${esc(fullName(u))}</div><div class="sug-sub">${esc(u.city||'')}</div></div>
+    <button class="sug-add" onclick="addFriend('${u.id}');renderRightPanel()">+ Друг</button>
+  </div>`).join('') || '<div style="font-size:13px;color:var(--text3)">—</div>';
+}
+
+// ════════════════════════════════════════════
+//  MODALS
+// ════════════════════════════════════════════
+function openM(id){document.getElementById(id).classList.add('on')}
+function closeM(id){document.getElementById(id).classList.remove('on')}
+document.querySelectorAll('.modal-ov').forEach(el=>{el.addEventListener('click',function(e){if(e.target===this)this.classList.remove('on')})});
+
+// Enrich feed posts with user data (patch onSnapshot)
+const _origOnSnapshot = FB?.onSnapshot;
+</script>
+</body>
+</html>
+<script>
+// Patch renderFeed to enrich posts
+const _origRenderFeed = window.renderFeed;
+window.renderFeed = async function() {
+  if (feedUnsub) feedUnsub();
+  const el = document.getElementById('feed-scroll');
+  el.innerHTML = composerHTML() + '<div id="posts-list"><div style="padding:20px;text-align:center;color:var(--text3)">Загрузка ленты…</div></div>';
+  const friendIds = [...(CU.friends||[]), CU.id];
+  const q = FB.query(FB.collection(FB.db,'posts'), FB.where('uid','in',friendIds.slice(0,10)), FB.orderBy('createdAt','desc'), FB.limit(50));
+  feedUnsub = FB.onSnapshot(q, async snap => {
+    const posts = snap.docs.map(d=>({id:d.id,...d.data()}));
+    // enrich with user data
+    const uids = [...new Set(posts.map(p=>p.uid))];
+    const umap = {};
+    await Promise.all(uids.map(async uid=>{
+      const s=await FB.getDoc(FB.doc(FB.db,'users',uid));
+      if(s.exists()) umap[uid]={id:uid,...s.data()};
+    }));
+    const enriched = posts.map(p=>({...p,_name:fullName(umap[p.uid]||{}),_avatarHtml:avHTML(umap[p.uid]||{},38)}));
+    const pl = document.getElementById('posts-list');
+    if (!pl) return;
+    if (!enriched.length) {
+      pl.innerHTML=`<div class="empty-state"><div class="empty-ico">📰</div><div class="empty-txt">Лента пуста</div><div class="empty-sub">Добавьте друзей или опубликуйте пост</div></div>`;
+      return;
+    }
+    pl.innerHTML = enriched.map(renderPostHTML).join('');
+  });
+};
+</script>
